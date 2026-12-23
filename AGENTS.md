@@ -281,9 +281,10 @@ regardless (verified by `spec/integration/zeitwerk_compliance_spec.rb`).
 Rails (`activesupport`), `zeitwerk`, `rspec`, `rubocop`, and `bundler-audit`
 are **development/test only** — never add them to `spec.add_dependency`.
 
-Planned for the next release: drop Rails <= 8.0 (test against 8.1+), then
-remove the `GHSA-8474-xrp6-wh69` ignore from `.bundler-audit.yml` and lift the
-`json < 3` pin in the `Gemfile`.
+Planned for the next release: drop Rails < 8.0 (support Rails 8.0 and 8.1),
+then remove the `GHSA-8474-xrp6-wh69` ignore from `.bundler-audit.yml`. The
+`json < 3` pin in the `Gemfile` stays until Rails 8.0 support is dropped,
+because json >= 3 breaks on Rails 8.0 stable (fixed on 8.1 stable).
 
 Any bundler-audit ignore must carry a written reason and a removal condition in
 `.bundler-audit.yml`. This never relaxes the rule that the audit step stays in

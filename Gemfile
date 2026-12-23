@@ -19,7 +19,7 @@ end
 # NOT a runtime dependency (see the gemspec), so the gem stays usable outside
 # Rails. We pin activesupport to the Rails 7.2.x series because that is the
 # version most consuming apps run today; bumping this line is how we'd test a
-# newer Rails. The next release drops Rails <= 8.0 and tests 8.1+.
+# newer Rails. The next release drops Rails < 8.0 and supports 8.0 and 8.1.
 # activesupport drags in concurrent-ruby under Rails' own constraint
 # (~> 1.0, >= 1.3.1), which is what proves our `~> 1.3` requirement coexists
 # with Rails. Note: activesupport alone does not pull in connection_pool (that
@@ -45,8 +45,8 @@ group :test do
   gem 'sidekiq', '~> 7.3'
 
   # json 2.21.2 fixes CVE-2026-71847 / GHSA-9hj4-r449-hfvc. Held below 3
-  # because json >= 3 breaks on Rails 8.0 stable (fixed on 8.1 stable); lift
-  # the ceiling with the Rails 8.1 move.
+  # because json >= 3 breaks on Rails 8.0 stable (fixed on 8.1 stable); keep
+  # it below 3 while Rails 8.0 is supported and lift it when 8.0 is dropped.
   gem 'json', '>= 2.21.2', '< 3'
 
   # Transitive (via sidekiq). Pinned because the lockfile is gitignored and CI
