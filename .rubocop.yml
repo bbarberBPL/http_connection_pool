@@ -5,7 +5,7 @@ plugins:
 
 AllCops:
   NewCops: enable
-  TargetRubyVersion: 3.3
+  TargetRubyVersion: 3.4
   # merge (not replace) RuboCop's default Exclude so vendor/**/* stays excluded.
   # CI installs gems into vendor/bundle inside the checkout (bundler-cache);
   # without the default excludes RuboCop descends into vendored gems and tries
@@ -23,6 +23,12 @@ Style/FrozenStringLiteralComment:
 
 Style/Documentation:
   Enabled: false
+
+# The lint target (3.4) is ahead of the support floor (3.3). On 3.3 a bare
+# `it` in a block parses as a method call (in RSpec, the example method), so
+# 3.4's `it` block parameter would fail silently there. Lift once 3.3 is dropped.
+Style/ItBlockParameter:
+  EnforcedStyle: disallow
 
 # ── Metrics ────────────────────────────────────────────────────────────────
 Metrics/MethodLength:
