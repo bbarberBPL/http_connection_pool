@@ -1,0 +1,7 @@
+---
+# activesupport is test-only (never a runtime dependency) and this gem never
+# calls safe_constantize. The fix for GHSA-8474-xrp6-wh69 exists only in
+# 8.0.5.2 / 8.1.4.1, so no 7.2.x release will get it. Remove this ignore when
+# the next release drops Rails <= 8.0.
+ignore:
+  - GHSA-8474-xrp6-wh69

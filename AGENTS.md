@@ -281,6 +281,14 @@ regardless (verified by `spec/integration/zeitwerk_compliance_spec.rb`).
 Rails (`activesupport`), `zeitwerk`, `rspec`, `rubocop`, and `bundler-audit`
 are **development/test only** — never add them to `spec.add_dependency`.
 
+Planned for the next release: drop Rails <= 8.0 (test against 8.1+), then
+remove the `GHSA-8474-xrp6-wh69` ignore from `.bundler-audit.yml` and lift the
+`json < 3` pin in the `Gemfile`.
+
+Any bundler-audit ignore must carry a written reason and a removal condition in
+`.bundler-audit.yml`. This never relaxes the rule that the audit step stays in
+CI.
+
 ## Error classes
 
 `Registry#stats` returns `Array<Hash>` (one entry per pool), not a Hash keyed
