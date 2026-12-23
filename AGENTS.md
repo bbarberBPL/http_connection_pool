@@ -204,6 +204,8 @@ lib/
   http_connection_pool.rb            # entry point — require_relative only
   http_connection_pool/
     version.rb                       # defines VERSION (not Version — universal gem exception)
+    errors.rb                        # HttpConnectionPool::Error and subclasses
+    ssl_context_identity.rb          # HttpConnectionPool::SslContextIdentity
     pool.rb                          # HttpConnectionPool::Pool
     registry.rb                      # HttpConnectionPool::Registry
     connectable.rb                   # HttpConnectionPool::Connectable
