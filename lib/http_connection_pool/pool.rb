@@ -141,7 +141,7 @@ module HttpConnectionPool
       # TODO: case C — when ssl_context becomes safely keyable, set
       # opts[:ssl_context] = @options[:ssl_context] here. It is currently
       # rejected at the registry keying boundary, so it never reaches this
-      # method. See docs/superpowers/specs/2026-06-25-error-handling-design.md.
+      # method. See docs/agents/specs/2026-06-25-error-handling-design.md.
       opts
     end
 

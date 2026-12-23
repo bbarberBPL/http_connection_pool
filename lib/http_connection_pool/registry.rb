@@ -37,7 +37,7 @@ module HttpConnectionPool
     # ensure_keyable! rather than risking a silent inspect-based collision.
     # FUTURE (case C): a canonical serializer would let us key these safely —
     # e.g. restore ssl_context: by digesting its real security material — and
-    # remove this rejection. See docs/superpowers/specs/2026-06-25-error-handling-design.md.
+    # remove this rejection. See docs/agents/specs/2026-06-25-error-handling-design.md.
     KEYABLE_SCALARS = [String, Symbol, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 
     @instance_ref = Concurrent::AtomicReference.new(nil)
