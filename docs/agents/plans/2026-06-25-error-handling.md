@@ -387,7 +387,7 @@ In `lib/http_connection_pool/registry.rb`, add a constant near the top of the cl
     # ensure_keyable! rather than risking a silent inspect-based collision.
     # FUTURE (case C): a canonical serializer would let us key these safely —
     # e.g. restore ssl_context: by digesting its real security material — and
-    # remove this rejection. See docs/superpowers/specs/2026-06-25-error-handling-design.md.
+    # remove this rejection. See docs/agents/specs/2026-06-25-error-handling-design.md.
     KEYABLE_SCALARS = [String, Symbol, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 ```
 
@@ -631,7 +631,7 @@ hash/array of scalars (`KEYABLE_SCALARS`), so `ssl_context:` raises
 `OptionKeyError` — this prevents a silent collision where different credentials
 map to the same SHA-256 key. Restoring `ssl_context:` support is deferred to the
 canonical-serializer work (case C) in
-`docs/superpowers/specs/2026-06-25-error-handling-design.md`.
+`docs/agents/specs/2026-06-25-error-handling-design.md`.
 
 Request-body `HTTP::*` errors propagate raw and are intentionally not remapped.
 

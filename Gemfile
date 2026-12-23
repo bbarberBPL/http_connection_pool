@@ -19,13 +19,14 @@ end
 # NOT a runtime dependency (see the gemspec), so the gem stays usable outside
 # Rails. We pin activesupport to the Rails 7.2.x series because that is the
 # version most consuming apps run today; bumping this line is how we'd test a
-# newer Rails. activesupport drags in concurrent-ruby under Rails' own
-# constraint (~> 1.0, >= 1.3.1), which is what proves our `~> 1.3` requirement
-# coexists with Rails. Note: activesupport alone does not pull in
-# connection_pool (that lives in activerecord/activejob); that overlap is
-# asserted directly in spec/integration/rails_compatibility_spec.rb.
+# newer Rails. The next release drops Rails < 8.0 and supports 8.0 and 8.1.
+# activesupport drags in concurrent-ruby under Rails' own constraint
+# (~> 1.0, >= 1.3.1), which is what proves our `~> 1.3` requirement coexists
+# with Rails. Note: activesupport alone does not pull in connection_pool (that
+# lives in activerecord/activejob); that overlap is asserted directly in
+# spec/integration/rails_compatibility_spec.rb.
 group :test do
-  gem 'activesupport', '~> 7.2.3'
+  gem 'activesupport', '~> 7.2.4'
   gem 'async',         '~> 2.0'
 
   # Zeitwerk is verified at test time only. The gem loads itself with plain
@@ -40,6 +41,15 @@ group :test do
   # Rails and outside any job framework). Sidekiq runs in inline testing mode
   # (Sidekiq::Testing.inline!), so CI needs no Redis service. activejob is
   # pinned to the same 7.2.x series as activesupport above and drags in globalid.
-  gem 'activejob', '~> 7.2.3'
+  gem 'activejob', '~> 7.2.4'
   gem 'sidekiq', '~> 7.3'
+
+  # json 2.21.2 fixes CVE-2026-71847 / GHSA-9hj4-r449-hfvc. Held below 3
+  # because json >= 3 breaks on Rails 8.0 stable (fixed on 8.1 stable); keep
+  # it below 3 while Rails 8.0 is supported and lift it when 8.0 is dropped.
+  gem 'json', '>= 2.21.2', '< 3'
+
+  # Transitive (via sidekiq). Pinned because the lockfile is gitignored and CI
+  # resolves fresh; 3.2.9 clears the rack 3.2.6 advisories.
+  gem 'rack', '>= 3.2.9'
 end

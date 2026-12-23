@@ -53,7 +53,7 @@ This gem pulls in the following runtime dependencies:
 
 | Gem               | Version constraint       | Notes                                  |
 | ----------------- | ------------------------ | -------------------------------------- |
-| `http`            | `~> 6.0`                 | The underlying http.rb client          |
+| `http`            | `~> 6.0`, `>= 6.0.7`     | The underlying http.rb client          |
 | `connection_pool` | `>= 2.5.5, < 3`          | Generic, fiber-aware pooling primitive |
 | `concurrent-ruby` | `>= 1.3.7, ~> 1.3`       | Lock-free registry & atomics; floor fixes CVE-2026-54904/54905/54906 |
 
@@ -148,18 +148,27 @@ translation:
 | `:ssl`        | `HTTP::Options` `ssl` field                | `{ ssl: { ca_file: '/path/ca.pem' } }`        |
 | `:timeout`    | `HTTP::Session#timeout` (chainable)        | `{ timeout: 5 }`                              |
 | `:proxy`      | `HTTP::Session#via` (chainable)            | `{ proxy: ['proxy.example.com', 8080] }`      |
-| `:ssl_context`| not supported — raises `OptionKeyError`    | use `:ssl` instead                            |
+| `:ssl_context`| supported: keyed by object identity; reuse one context | `{ ssl_context: SHARED_CTX }`     |
 
 Request paths are resolved against the pool's origin, so pass relative paths
 (`conn.get('/users/1')`) — they target the pool's `scheme://host:port` (the
 origin of `base_url` when using the `Connectable` mixin).
 
-> **Note (http.rb v6):** `:ssl_context` is not supported. An `OpenSSL::SSL::SSLContext`
-> cannot be safely used as a pool key — two contexts that differ only in a
-> write-only field (e.g. `min_version`/`max_version`, which OpenSSL does not let
-> us read back) would key to the same pool and silently share connections. So
-> passing `:ssl_context` raises `HttpConnectionPool::OptionKeyError`. Configure
-> TLS via the `:ssl` hash (`ssl: { ca_file: ..., verify_mode: ... }`) instead.
+> **Note (http.rb v6):** `:ssl_context` takes an `OpenSSL::SSL::SSLContext`
+> and is keyed by **object identity**: the same context object always resolves
+> to the same pool, and a different object always gets a different pool, even
+> if the two are configured identically. (A context's security settings, such
+> as `min_version`, cannot be read back, so they cannot be fingerprinted.)
+>
+> - **Build one context and reuse it.** A new context per request creates a new
+>   pool per request, bounded only by `max_pools`. Create it once (for example
+>   in a constant or initializer) and pass that same object every time.
+> - **Configure the context fully before passing it.** The pool freezes it.
+> - **Do not combine `:ssl` and `:ssl_context`.** http.rb ignores `:ssl` when a
+>   context is given, so passing both raises
+>   `HttpConnectionPool::ConfigurationError`.
+> - Any other value for `:ssl_context`, or a context nested inside another
+>   option, raises `HttpConnectionPool::OptionKeyError`.
 
 ### One pool per (origin + options), and credential isolation
 

@@ -77,7 +77,7 @@ def native_options
   opts = { persistent: @origin, headers: headers_with_auth }
   opts[:ssl] = @options[:ssl] if @options[:ssl]
   # TODO (case C): when ssl_context becomes safely keyable (see
-  # docs/superpowers/specs/2026-06-25-error-handling-design.md), set
+  # docs/agents/specs/2026-06-25-error-handling-design.md), set
   # opts[:ssl_context] = @options[:ssl_context] here. It is currently rejected
   # at the registry keying boundary, so it never reaches this method.
   opts
@@ -160,7 +160,7 @@ Relative-path resolution (the base_uri verification):
   use http.rb's chainable translation. Keep the `ssl_context` → `OptionKeyError`
   note and refresh its deferred-resolution wording (write-only TLS fields).
   Add a note that request paths resolve against `base_url`'s origin.
-- **docs/superpowers/specs/2026-06-25-error-handling-design.md** (living design
+- **docs/agents/specs/2026-06-25-error-handling-design.md** (living design
   doc, owns case C) — update case C with the empirical finding: automatic
   `SSLContext` fingerprinting is unsafe because `min_version`/`max_version` are
   write-only and C-level options are not introspectable, so any readable-state

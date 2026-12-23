@@ -27,12 +27,10 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir['lib/**/*.rb', 'LICENSE', 'README.md']
 
-  # >= 1.3.7: fixes CVE-2026-54904 (AtomicReference#update livelock, high severity),
-  # CVE-2026-54905 (ReentrantReadWriteLock read-count overflow), and
-  # CVE-2026-54906 (ReadWriteLock wrong-thread write release).
-  # Verified: 1.3.7 published 2026-06-16 on RubyGems; advisories confirmed via
-  # api.github.com/advisories (GHSA-h8w8-99g7-qmvj, GHSA-wv3x-4vxv-whpp, GHSA-6wx8-w4f5-wwcr).
   spec.add_dependency 'concurrent-ruby', '>= 1.3.7', '~> 1.3'
   spec.add_dependency 'connection_pool', '>= 2.5.5', '< 3'
-  spec.add_dependency 'http', '~> 6.0'
+  # >= 6.0.7 carries the fixes for GHSA-8wcq-jcmr-x237, GHSA-q3w3-fq3x-rhmc,
+  # GHSA-r6f4-6p5w-wr8f, GHSA-ghqf-g6r6-74qp and GHSA-ph5j-43wj-rccx, including
+  # the persistent-session redirect of headers to another host.
+  spec.add_dependency 'http', '~> 6.0', '>= 6.0.7'
 end

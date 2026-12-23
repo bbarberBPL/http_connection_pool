@@ -27,3 +27,9 @@ context.
 - [`memory-leak-auditor`](memory-leak-auditor.md) — hunts unbounded object/
   resource retention in `Registry`/`Pool`, proving leaks empirically with
   `ObjectSpace`/`GC` churn probes. Advisory only.
+
+## Specs and plans
+
+Design docs live in `docs/agents/specs/` and implementation plans in
+`docs/agents/plans/`, both named `YYYY-MM-DD-<topic>` (specs add a `-design`
+suffix). Completed plans are historical records and are not rewritten.

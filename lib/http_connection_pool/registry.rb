@@ -5,9 +5,11 @@
 require 'concurrent/atomic/atomic_reference'
 require 'concurrent/map'
 require 'digest'
+require 'openssl'
 require 'uri'
 require_relative 'errors'
 require_relative 'pool'
+require_relative 'ssl_context_identity'
 
 module HttpConnectionPool
   # Global, thread-safe registry that holds one Pool per (origin, options) pair.
@@ -33,11 +35,8 @@ module HttpConnectionPool
     SUPPORTED_SCHEMES = %w[http https].freeze
 
     # Option values that can be canonically serialized into a pool key. Anything
-    # else (an SSLContext, a PKey, a proc, an arbitrary object) is rejected by
-    # ensure_keyable! rather than risking a silent inspect-based collision.
-    # FUTURE (case C): a canonical serializer would let us key these safely —
-    # e.g. restore ssl_context: by digesting its real security material — and
-    # remove this rejection. See docs/superpowers/specs/2026-06-25-error-handling-design.md.
+    # else (a PKey, a proc, an arbitrary object) is rejected by ensure_keyable!
+    # rather than risking a silent inspect-based collision.
     KEYABLE_SCALARS = [String, Symbol, Integer, Float, TrueClass, FalseClass, NilClass].freeze
 
     @instance_ref = Concurrent::AtomicReference.new(nil)
@@ -172,8 +171,29 @@ module HttpConnectionPool
     #   * the digest itself never appears in user-visible output, so it cannot
     #     be used to verify guesses about credential values
     def pool_key(origin, options)
-      ensure_keyable!(options)
-      Digest::SHA256.hexdigest("#{origin}|#{normalize_options(options).inspect}")
+      Digest::SHA256.hexdigest("#{origin}|#{normalize_options(keyable_options(options)).inspect}")
+    end
+
+    # Validate the options and return the hash to digest. Only a top-level
+    # SSLContext is let through, and it is swapped for an identity token after
+    # everything else is validated, so a caller cannot forge the token and a
+    # nested context is still rejected. The returned hash is never stored or shown.
+    def keyable_options(options)
+      return options.tap { ensure_keyable!(options) } unless options.key?(:ssl_context)
+
+      ensure_ssl_context_usable!(options)
+      rest = options.except(:ssl_context)
+      ensure_keyable!(rest)
+      rest.merge(ssl_context: SslContextIdentity.new(options[:ssl_context].object_id))
+    end
+
+    # http.rb ignores ssl: whenever an ssl_context is set, so accepting both
+    # would let a caller believe verification settings apply when they do not.
+    def ensure_ssl_context_usable!(options)
+      raise ConfigurationError, ':ssl and :ssl_context cannot be combined; http.rb ignores :ssl' if options.key?(:ssl)
+      return if options[:ssl_context].is_a?(OpenSSL::SSL::SSLContext)
+
+      raise OptionKeyError, ":ssl_context must be an OpenSSL::SSL::SSLContext, got a #{options[:ssl_context].class}"
     end
 
     # Reject any option value that cannot be canonically serialized for keying.
@@ -195,8 +215,8 @@ module HttpConnectionPool
       else
         raise OptionKeyError,
               "option #{path} is a #{value.class} and cannot be used as a pool key; " \
-              'pass SSL material via the `ssl:` hash (e.g. ssl: { ca_file: ... }), or ' \
-              'give each distinct context its own Connectable subclass / explicit pool'
+              'pass SSL material via the `ssl:` hash (e.g. ssl: { ca_file: ... }) or a ' \
+              'top-level `ssl_context:` (an OpenSSL::SSL::SSLContext, reused across calls)'
       end
     end
 

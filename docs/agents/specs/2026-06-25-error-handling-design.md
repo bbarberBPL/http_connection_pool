@@ -200,6 +200,9 @@ New `spec/http_connection_pool/errors_spec.rb`:
 
 ## Future work (case C — not in this plan)
 
+Resolved by `docs/agents/specs/2026-12-23-ssl-context-identity-keying-design.md`
+(identity keying).
+
 Restoring keyable `ssl_context:` requires deriving a stable, collision-free
 digest for an `OpenSSL::SSL::SSLContext`. An empirical probe showed this cannot
 be done from the context's readable state: `min_version`/`max_version` are

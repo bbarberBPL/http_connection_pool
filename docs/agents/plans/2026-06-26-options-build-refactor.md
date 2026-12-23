@@ -18,7 +18,7 @@
 - `bundle exec rubocop` must be clean (`bundle exec rubocop -a` to auto-fix). `bundle exec rake ci` (bundler-audit → RuboCop → RSpec) must be green before any commit.
 - **Git:** add files BY NAME, never `-A`/`.`. `Gemfile.lock` is gitignored — never stage it. Do NOT `git push` (user-only). End commit messages with `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 - Update README.md and CLAUDE.md in the same change as behaviour (standing instruction).
-- `ssl_context:` is omitted from the built options with a `# TODO` pointing at `docs/superpowers/specs/2026-06-25-error-handling-design.md` (case C). It stays rejected at the registry keying boundary; do not wire it into the build.
+- `ssl_context:` is omitted from the built options with a `# TODO` pointing at `docs/agents/specs/2026-06-25-error-handling-design.md` (case C). It stays rejected at the registry keying boundary; do not wire it into the build.
 - **SOLR PREREQUISITE (USER ACTION):** Any task that runs `examples/solr_update_demo.rb` against the live instance MUST pause and ask the user to start Solr (core `curator_development`, port 8983) first — do not assume it is up, do not silently skip live verification. A comment-only pass over the example files does NOT require Solr.
 
 ---
@@ -89,7 +89,7 @@ In `lib/http_connection_pool/pool.rb`, replace the entire private section from `
       # TODO: case C — when ssl_context becomes safely keyable, set
       # opts[:ssl_context] = @options[:ssl_context] here. It is currently
       # rejected at the registry keying boundary, so it never reaches this
-      # method. See docs/superpowers/specs/2026-06-25-error-handling-design.md.
+      # method. See docs/agents/specs/2026-06-25-error-handling-design.md.
       opts
     end
 
@@ -354,7 +354,7 @@ EOF
 **Files:**
 - Modify: `README.md` (configuration-options section; relative-path note)
 - Modify: `CLAUDE.md` (build-path + deep-freeze notes)
-- Modify: `docs/superpowers/specs/2026-06-25-error-handling-design.md` (case C — living design doc)
+- Modify: `docs/agents/specs/2026-06-25-error-handling-design.md` (case C — living design doc)
 
 **Interfaces:**
 - Consumes: the behaviour shipped in Tasks 1-2.
@@ -410,7 +410,7 @@ In `CLAUDE.md`, find the Security/keying bullet list under design principle #2 (
 
 - [ ] **Step 4: Update the case-C section of the error-handling design doc**
 
-In `docs/superpowers/specs/2026-06-25-error-handling-design.md`, find the "Future work (case C ...)" section and replace it with:
+In `docs/agents/specs/2026-06-25-error-handling-design.md`, find the "Future work (case C ...)" section and replace it with:
 
 ```markdown
 ## Future work (case C — not in this plan)
@@ -445,7 +445,7 @@ Expected: bundler-audit clean; RuboCop no offenses; RSpec all examples pass, 0 f
 - [ ] **Step 6: Commit**
 
 ```bash
-git add README.md CLAUDE.md docs/superpowers/specs/2026-06-25-error-handling-design.md
+git add README.md CLAUDE.md docs/agents/specs/2026-06-25-error-handling-design.md
 git commit -m "$(cat <<'EOF'
 Document HTTP::Options build path, deep-frozen options, and case-C findings
 

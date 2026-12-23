@@ -208,8 +208,8 @@ RSpec.describe HttpConnectionPool::Pool do
   # HTTP.persistent / HTTP::Session#persistent build lazily, so no socket opens
   # until a request is made — constructing the connection is enough to assert on.
   describe 'building real connections (http v6 integration)' do
-    def build(**options)
-      real_pool = described_class.new(origin: origin, size: 1, timeout: 1.0, **options)
+    def build(**)
+      real_pool = described_class.new(origin: origin, size: 1, timeout: 1.0, **)
       created_pools << real_pool
       real_pool.send(:build_connection)
     end
@@ -236,19 +236,11 @@ RSpec.describe HttpConnectionPool::Pool do
       expect(conn.default_options.headers['Accept']).to eq('application/json')
     end
 
-    # ssl_context: is rejected at the Registry boundary (OptionKeyError) because
-    # an SSLContext cannot be safely used as a pool key. Pool.new itself does not
-    # key options, so a directly-constructed pool can still seed ssl_context into
-    # the session — but the supported path is the registry, so we assert the
-    # rejection there rather than encouraging the direct-construction path.
-    it 'rejects ssl_context at the registry boundary with OptionKeyError' do
-      require 'openssl'
+    it 'builds a real session carrying the ssl_context' do
       ctx = OpenSSL::SSL::SSLContext.new
-      registry = HttpConnectionPool::Registry.new
-      expect { registry.pool_for(origin, ssl_context: ctx) }
-        .to raise_error(HttpConnectionPool::OptionKeyError)
-    ensure
-      registry&.close_all
+      conn = build(ssl_context: ctx)
+      expect(conn.default_options.ssl_context).to equal(ctx)
+      expect(ctx).to be_frozen
     end
 
     it 'applies an ssl hash option without error' do
