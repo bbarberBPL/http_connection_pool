@@ -54,6 +54,9 @@ dependencies.
 - **Credential isolation** — pools are keyed by SHA-256 digest of
   `(origin, options)`. Two callers sharing a host but using different
   credentials each get their own pool. Never relax this.
+- **ssl_context identity** — a top-level `ssl_context:` is keyed by object
+  identity. Never fingerprint context contents, and never accept a
+  caller-supplied context key.
 - **No credential leakage** — `Pool#inspect`, `Pool#to_s`, `Pool#pretty_print`,
   and `Registry#inspect` must show only non-sensitive metadata (origin, pool
   size, closed state, option *keys*, pool count). They must never print option
@@ -274,7 +277,7 @@ regardless (verified by `spec/integration/zeitwerk_compliance_spec.rb`).
 
 | Gem               | Constraint      | Why                                                         |
 | ----------------- | --------------- | ----------------------------------------------------------- |
-| `http`            | `~> 6.0`        | Underlying HTTP client (llhttp on MRI, llhttp-ffi on JRuby) |
+| `http`            | `~> 6.0`, `>= 6.0.7` | Underlying HTTP client (llhttp on MRI, llhttp-ffi on JRuby) |
 | `connection_pool` | `>= 2.5.5, < 3` | `auto_reload_after_fork`, Fiber-aware                       |
 | `concurrent-ruby` | `~> 1.3`        | `AtomicReference`, `AtomicBoolean`, `Map`                   |
 
@@ -309,11 +312,16 @@ are aliases of the canonical classes in `errors.rb`.
 | `HttpConnectionPool::OptionKeyError`  | Option value not safely keyable (`ConfigurationError`)          |
 
 `Registry#pool_key` rejects any option value that is not a scalar or a
-hash/array of scalars (`KEYABLE_SCALARS`), so `ssl_context:` raises
-`OptionKeyError` — this prevents a silent collision where different credentials
-map to the same SHA-256 key. Restoring `ssl_context:` support is deferred to the
-canonical-serializer work (case C) in
-`docs/agents/specs/2026-06-25-error-handling-design.md`.
+hash/array of scalars (`KEYABLE_SCALARS`). The one exception is a top-level
+`ssl_context:` holding an `OpenSSL::SSL::SSLContext`, which is keyed by object
+identity (see `docs/agents/specs/2026-12-23-ssl-context-identity-keying-design.md`).
+Any non-`SSLContext` value there, or a context nested in another option, raises
+`OptionKeyError`; passing `ssl:` together with `ssl_context:` raises
+`ConfigurationError` (http.rb ignores `ssl:` when a context is set).
+
+**Build one `SSLContext` and reuse it.** A new context per request means a new
+pool per request, bounded only by `max_pools`. Document this wherever
+`ssl_context:` is mentioned.
 
 Request-body `HTTP::*` errors propagate raw and are intentionally not remapped.
 

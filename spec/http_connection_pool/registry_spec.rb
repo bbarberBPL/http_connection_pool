@@ -291,31 +291,6 @@ RSpec.describe HttpConnectionPool::Registry do
 
     after { registry.close_all }
 
-    it 'raises OptionKeyError when an option value is not safely keyable' do
-      require 'openssl'
-      ctx = OpenSSL::SSL::SSLContext.new
-      expect { registry.pool_for('https://api.example.com', ssl_context: ctx) }
-        .to raise_error(HttpConnectionPool::OptionKeyError, /ssl_context/)
-    end
-
-    it 'names the offending option and its class but not any value' do
-      require 'openssl'
-      ctx = OpenSSL::SSL::SSLContext.new
-      registry.pool_for('https://api.example.com',
-                        headers: { 'Authorization' => 'SECRET-TOKEN' },
-                        ssl_context: ctx)
-    rescue HttpConnectionPool::OptionKeyError => e
-      expect(e.message).to include('ssl_context', 'SSLContext')
-      expect(e.message).not_to include('SECRET-TOKEN')
-    end
-
-    it 'guards release as well as pool_for' do
-      require 'openssl'
-      ctx = OpenSSL::SSL::SSLContext.new
-      expect { registry.release('https://api.example.com', ssl_context: ctx) }
-        .to raise_error(HttpConnectionPool::OptionKeyError)
-    end
-
     it 'does not leak a sensitive string used as a nested option key' do
       registry.pool_for('https://api.example.com',
                         headers: { 'SECRET-HEADER-NAME' => Object.new })
@@ -356,6 +331,65 @@ RSpec.describe HttpConnectionPool::Registry do
         registry.pool_for('https://api.example.com',
                           ssl: { params: { verify: true, ciphers: %w[a b] } })
       end.not_to raise_error
+    end
+  end
+
+  describe 'ssl_context identity keying' do
+    let(:registry) { described_class.new }
+    let(:url)      { 'https://api.example.com' }
+    let(:ctx_a)    { OpenSSL::SSL::SSLContext.new }
+    let(:ctx_b)    { OpenSSL::SSL::SSLContext.new }
+
+    after { registry.close_all }
+
+    it 'returns the same pool for the same context object' do
+      expect(registry.pool_for(url, ssl_context: ctx_a)).to equal(registry.pool_for(url, ssl_context: ctx_a))
+    end
+
+    it 'returns distinct pools for distinct but identically configured contexts' do
+      expect(registry.pool_for(url, ssl_context: ctx_a)).not_to equal(registry.pool_for(url, ssl_context: ctx_b))
+    end
+
+    it 'isolates pools by other options when the context is shared' do
+      p1 = registry.pool_for(url, ssl_context: ctx_a, headers: { 'Authorization' => 'one' })
+      p2 = registry.pool_for(url, ssl_context: ctx_a, headers: { 'Authorization' => 'two' })
+      expect(p1).not_to equal(p2)
+    end
+
+    it 'releases the pool created for a context' do
+      registry.pool_for(url, ssl_context: ctx_a)
+      registry.release(url, ssl_context: ctx_a)
+      expect(registry.stats).to be_empty
+    end
+
+    it 'rejects a non-SSLContext ssl_context value' do
+      ['x', [:ssl_context, 1], Object.new].each do |value|
+        expect { registry.pool_for(url, ssl_context: value) }
+          .to raise_error(HttpConnectionPool::OptionKeyError, /ssl_context/)
+      end
+    end
+
+    it 'rejects an SSLContext nested in another option' do
+      expect { registry.pool_for(url, headers: { 'X' => ctx_a }) }
+        .to raise_error(HttpConnectionPool::OptionKeyError)
+    end
+
+    it 'rejects ssl and ssl_context together' do
+      expect { registry.pool_for(url, ssl: { verify_mode: 0 }, ssl_context: ctx_a) }
+        .to raise_error(HttpConnectionPool::ConfigurationError, /ssl.*ssl_context/) { |e|
+          expect(e).not_to be_a(HttpConnectionPool::OptionKeyError)
+        }
+    end
+
+    it 'keeps the context out of inspect output' do
+      pool = registry.pool_for(url, ssl_context: ctx_a)
+      expect([registry.inspect, pool.inspect]).to all(satisfy { |s| !s.include?(ctx_a.object_id.to_s) })
+      expect(pool.inspect).to include('ssl_context')
+    end
+
+    it 'does not leak other option values when rejecting a bad ssl_context' do
+      expect { registry.pool_for(url, headers: { 'Authorization' => 'SECRET-TOKEN' }, ssl_context: 'x') }
+        .to raise_error(HttpConnectionPool::OptionKeyError) { |e| expect(e.message).not_to include('SECRET-TOKEN') }
     end
   end
 

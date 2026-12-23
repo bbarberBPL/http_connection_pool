@@ -138,10 +138,7 @@ module HttpConnectionPool
     def native_options
       opts = { persistent: @origin, headers: headers_with_auth }
       opts[:ssl] = @options[:ssl] if @options[:ssl]
-      # TODO: case C — when ssl_context becomes safely keyable, set
-      # opts[:ssl_context] = @options[:ssl_context] here. It is currently
-      # rejected at the registry keying boundary, so it never reaches this
-      # method. See docs/agents/specs/2026-06-25-error-handling-design.md.
+      opts[:ssl_context] = @options[:ssl_context] if @options[:ssl_context]
       opts
     end
 
